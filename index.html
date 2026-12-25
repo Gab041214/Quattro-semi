@@ -58,7 +58,7 @@ function draw(){
 function reveal(i,n){
  const o=$('new'),ic=document.createElement('b');ic.textContent=i;
  $('card').replaceChildren(ic,n);o.hidden=false;
- setTimeout(()=>{o.hidden=true;draw()},2000);
+ setTimeout(()=>{o.hidden=true;draw()},1000);
 }
 function tap(v){
  sure=false;$('reset').textContent='Ricomincia';
