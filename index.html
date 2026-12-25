@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Quattro Semi">
+<title>Quattro Semi</title>
+<meta name="claude:search" content="Gioco di combinazioni in italiano: si parte da aria, acqua, terra e fuoco e si uniscono due elementi per scoprirne di nuovi. Si gioca toccando le tessere, con contatore dei progressi e un aiuto facoltativo.">
+<style>
+:root{--bg:#f6f2e9;--card:#fff;--ink:#24302b;--acc:#2f7d5b;--line:#ddd5c4}
+@media(prefers-color-scheme:dark){:root{--bg:#151a18;--card:#222a27;--ink:#eef2ef;--acc:#63c296;--line:#36423d}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+header{position:sticky;top:0;background:var(--bg);padding:12px;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0 0 8px;display:flex;justify-content:space-between}
+#slots{display:flex;gap:8px;align-items:center;justify-content:center}
+.slot{width:96px;height:64px;border:2px dashed var(--line);border-radius:14px;display:grid;place-items:center;font-size:13px;text-align:center}
+#msg{min-height:22px;text-align:center;margin:8px 0;font-weight:600;color:var(--acc)}
+.bar{display:flex;gap:8px;justify-content:center}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;touch-action:manipulation}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;padding:12px}
+#grid button{padding:10px 2px;font-size:13px}
+#grid b{display:block;font-size:30px}
+#grid .on{border:2px solid var(--acc)}
+#grid .done{position:relative}
+#grid .done::after{content:"✓";position:absolute;top:3px;right:7px;font-weight:900;font-size:17px;color:#1fa855}
+#new{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(0,0,0,.45)}
+#new[hidden]{display:none}
+#card{width:92px;padding:10px 2px;text-align:center;font-size:13px;background:var(--card);border:1px solid var(--acc);border-radius:12px;transform:scale(2.6)}
+#card b{display:block;font-size:30px}
+#grid .hint{outline:3px dashed var(--acc)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><h1><span>Quattro Semi</span><span id="count"></span></h1>
+<div id="slots"><div class="slot" id="s1"></div>+<div class="slot" id="s2"></div></div>
+<div id="msg" aria-live="polite">Tocca due elementi</div>
+<div class="bar"><button id="help">Aiuto</button><button id="reset">Ricomincia</button></div></header>
+<main id="grid"></main>
+<div id="new" hidden role="status"><div id="card"></div></div>
+<script>
+const D={"base": ["8J+MrO+4jyBBcmlh", "8J+SpyBBY3F1YQ==", "8J+MjSBUZXJyYQ==", "8J+UpSBGdW9jbw=="], "t": {"35e99f5a": "8J+SqCBWYXBvcmU=", "5975475": "8J+MiyBMYXZh", "21b69ea2": "8J+Mq++4jyBQb2x2ZXJl", "292a55f0": "8J+fpCBGYW5nbw==", "cbd7727c": "4pqhIEVuZXJnaWE=", "7e1843d7": "8J+Pnu+4jyBMYWdv", "f7364099": "8J+NgyBWZW50bw==", "b59d039f": "4puw77iPIE1vbnRhZ25h", "9481529a": "8J+qqCBQaWV0cmE=", "c82a2811": "4piB77iPIE51dm9sYQ==", "6c5322e3": "8J+Mp++4jyBQaW9nZ2lh", "f0ec638b": "8J+MiiBNYXJl", "cbcb97f4": "8J+nsSBNYXR0b25l", "5d90a456": "4pqZ77iPIE1ldGFsbG8=", "4d7f6dc6": "8J+Plu+4jyBTYWJiaWE=", "19ef143": "8J+qnyBWZXRybw==", "18a06721": "8J+MsSBQaWFudGE=", "f562c19": "8J+Mqe+4jyBUZW1wb3JhbGU=", "4841ba9b": "8J+moCBWaXRh", "b7038821": "8J+QmyBWZXJtZQ==", "2fd5beac": "8J+QnyBQZXNjZQ==", "18566066": "8J+QpiBVY2NlbGxv", "4c814d99": "8J+MsyBBbGJlcm8=", "f30ae009": "8J+MsiBGb3Jlc3Rh", "9ba31030": "8J+qtSBMZWdubw==", "8e2f8b5c": "8J+lmiBVb3Zv", "dbbf0c2a": "8J+QiSBEcmFnbw==", "288898be": "8J+njSBVbWFubw==", "ad3e422f": "8J+apyBNdXJv", "3ce32875": "8J+PoCBDYXNh", "b71651c3": "8J+PmO+4jyBWaWxsYWdnaW8=", "e93c69ea": "8J+MgCBPbmRh", "7038b1db": "4p2E77iPIE5ldmU=", "df9cb882": "8J+PlO+4jyBHaGlhY2NpYWlv", "d51b6ff3": "8J+UqCBBdHRyZXp6bw==", "8c42f1e9": "4pu1IEJhcmNh", "507855df": "8J+MiCBBcmNvYmFsZW5v", "2cc98a73": "4o+zIENsZXNzaWRyYQ==", "29d12f30": "8J+MviBHcmFubw==", "c4ad83b": "8J+loyBGYXJpbmE=", "1653c584": "8J+NniBQYW5l", "968c2559": "8J+qtyBOaW5mZWE=", "8b462aa6": "8J+arCBUYWJhY2Nv", "18c640b6": "8J+MvCBQb2xsaW5l", "8480aa24": "8J+MtSBDYWN0dXM=", "68b506db": "8J+NmiBSaXNv", "899048ec": "8J+NhCBGdW5nbw==", "f12e23d6": "4qybIENhcmJvbmU=", "24759690": "8J+NjiBGcnV0dG8=", "92f27bc": "8J+QnSBBcGU=", "729c0f8e": "8J+MuCBGaW9yZQ==", "f89ef370": "8J+NryBNaWVsZQ==", "8ea6c8f0": "8J+NtyBWaW5v", "3ceb563b": "8J+nkeKAjfCfjL4gQ29udGFkaW5v", "4582e2b0": "8J+nkeKAjeKciO+4jyBNYXJpbmFpbw==", "b0c1427f": "4p2k77iPIEFtb3Jl", "b54ac981": "8J+NsyBDdW9jbw==", "df160344": "8J+SiiBNZWRpY2luYQ==", "16a1bb1a": "8J+qmiBGYWxlZ25hbWU=", "a471d87d": "8J+RkyBPY2NoaWFsaQ==", "be4330c2": "8J+muCBFcm9l", "4df05fbc": "8J+RtyBPcGVyYWlv", "aaabdbaa": "8J+QpuKAjfCflKUgRmVuaWNl", "275de490": "8J+QlCBHYWxsaW5h", "c9fe02e7": "8J+moiBHYWJiaWFubw==", "c051b042": "8J+miSBHdWZv", "2003f3e3": "8J+mgCBHcmFuY2hpbw==", "319c6ec0": "8J+qvCBNZWR1c2E=", "e36ca76": "8J+QiyBCYWxlbmE=", "caed71bb": "8J+miyBGYXJmYWxsYQ==", "df6d9752": "8J+QjSBTZXJwZW50ZQ==", "66df45ef": "8J+QuiBMdXBv", "61f937c9": "8J+QlSBDYW5l", "9c20cf04": "8J+QkCBDYXByYQ==", "584691fc": "8J+lmyBMYXR0ZQ==", "1a1c135e": "8J+ngCBGb3JtYWdnaW8=", "abc533ce": "8J+lqiBQYW5pbm8=", "5eac6dff": "4puEIFB1cGF6em8gZGkgbmV2ZQ==", "ad8c789d": "8J+MqO+4jyBCdWZlcmE=", "e22ec451": "8J+qniBTcGVjY2hpbw==", "d0fccdce": "8J+SoSBFbGV0dHJpY2l0w6A=", "89c99c42": "8J+UhiBMYW1wYWRpbmE=", "62f3f54c": "8J+kliBSb2JvdA==", "b8b1e4ed": "8J+Xoe+4jyBTcGFkYQ==", "7c52b72c": "8J+aoiBOYXZl", "a3290980": "4pyI77iPIEFlcmVv", "620bd882": "8J+agiBUcmVubw==", "6c293bb7": "8J+agCBSYXp6bw==", "b82eb470": "8J+MmSBMdW5h", "a93f3def": "8J+Pme+4jyBDaXR0w6A=", "58efa9f": "8J+PsCBDYXN0ZWxsbw==", "bfc9d98b": "8J+ThCBDYXJ0YQ==", "75226c30": "8J+TliBMaWJybw=="}, "n": 97};
+const dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
+const split=s=>{const t=dec(s),i=t.indexOf(' ');return[t.slice(0,i),t.slice(i+1)]};
+const hs=s=>{let x=2166136261;for(const c of s)x=Math.imul(x^c.codePointAt(0),16777619)>>>0;return x.toString(16)};
+const key=(a,b)=>hs([split(a)[1],split(b)[1]].sort().join('|'));
+const $=i=>document.getElementById(i);
+const byName=new Map([...D.base,...Object.values(D.t)].map(v=>[split(v)[1],v]));
+const current=list=>[...new Set(list.map(v=>byName.get(split(v)[1])).filter(Boolean))];
+let found=[...D.base],pick=null,hint=null,sure=false;
+try{const s=JSON.parse(localStorage.getItem('qs1'));if(Array.isArray(s)&&s.length>=4)found=current(s)}catch(e){}
+const save=()=>{try{localStorage.setItem('qs1',JSON.stringify(found))}catch(e){}};
+function slot(n,v){const el=$('s'+n);el.textContent=v?split(v).join(' '):''}
+const all=[...D.base,...Object.values(D.t)];
+const spent=a=>all.every(b=>{const r=D.t[key(a,b)];return !r||found.includes(r)});
+function draw(){
+ $('count').textContent=found.length+'/'+D.n;
+ $('grid').replaceChildren(...[...found].sort((x,y)=>spent(x)-spent(y)).map(v=>{const[i,n]=split(v),b=document.createElement('button'),ic=document.createElement('b');ic.textContent=i;b.append(ic,n);
+  if(v===pick)b.className='on';else if(v===hint)b.className='hint';if(spent(v)){b.classList.add('done');b.setAttribute('aria-label',n+', esaurito')}b.onclick=()=>tap(v);return b}));
+}
+function reveal(i,n){
+ const o=$('new'),ic=document.createElement('b');ic.textContent=i;
+ $('card').replaceChildren(ic,n);o.hidden=false;
+ setTimeout(()=>{o.hidden=true;draw()},2000);
+}
+function tap(v){
+ sure=false;$('reset').textContent='Ricomincia';
+ if(!pick){pick=v;slot(1,v);slot(2);$('msg').textContent='Ora il secondo';return draw()}
+ slot(2,v);const r=D.t[key(pick,v)];pick=null;
+ if(!r)$('msg').textContent='Non succede nulla';
+ else{const[i,n]=split(r);
+  if(found.includes(r))$('msg').textContent='Già scoperto: '+i+' '+n;
+  else{found.push(r);hint=null;save();reveal(i,n);$('msg').textContent=found.length===D.n?'Hai scoperto tutto! 🎉':'Nuovo: '+i+' '+n;return}}
+ draw();
+}
+$('help').onclick=()=>{
+ const c=found.filter(a=>found.some(b=>{const r=D.t[key(a,b)];return r&&!found.includes(r)}));
+ hint=c.length?c[Math.random()*c.length|0]:null;pick=null;slot(1);slot(2);
+ $('msg').textContent=hint?'Prova con: '+split(hint).join(' '):'Non resta niente da scoprire';draw();
+};
+$('reset').onclick=()=>{
+ if(!sure){sure=true;$('reset').textContent='Confermi?';return}
+ sure=false;$('reset').textContent='Ricomincia';found=[...D.base];pick=hint=null;slot(1);slot(2);save();$('msg').textContent='Tocca due elementi';draw();
+};
+draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
