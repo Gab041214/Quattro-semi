@@ -26,6 +26,8 @@ button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--
 #new[hidden]{display:none}
 #card{width:92px;padding:10px 2px;text-align:center;font-size:13px;background:var(--card);border:1px solid var(--acc);border-radius:12px;transform:scale(2.6)}
 #card b{display:block;font-size:30px}
+#grid .wait{position:relative}
+#grid .wait::after{content:"";position:absolute;top:6px;right:6px;width:11px;height:11px;border-radius:50%;border:2px solid #e08a00;background:linear-gradient(#e08a00,#e08a00) 50% 20%/2px 5px no-repeat,linear-gradient(#e08a00,#e08a00) 75% 55%/4px 2px no-repeat}
 #grid .hint{outline:3px dashed var(--acc)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -50,10 +52,11 @@ const save=()=>{try{localStorage.setItem('qs1',JSON.stringify(found))}catch(e){}
 function slot(n,v){const el=$('s'+n);el.textContent=v?split(v).join(' '):''}
 const all=[...D.base,...Object.values(D.t)];
 const spent=a=>all.every(b=>{const r=D.t[key(a,b)];return !r||found.includes(r)});
+const ready=a=>found.some(b=>{const r=D.t[key(a,b)];return r&&!found.includes(r)});
 function draw(){
  $('count').textContent=found.length+'/'+D.n;
  $('grid').replaceChildren(...[...found].sort((x,y)=>spent(x)-spent(y)).map(v=>{const[i,n]=split(v),b=document.createElement('button'),ic=document.createElement('b');ic.textContent=i;b.append(ic,n);
-  if(v===pick)b.className='on';else if(v===hint)b.className='hint';if(spent(v)){b.classList.add('done');b.setAttribute('aria-label',n+', esaurito')}b.onclick=()=>tap(v);return b}));
+  if(v===pick)b.className='on';else if(v===hint)b.className='hint';if(spent(v)){b.classList.add('done');b.setAttribute('aria-label',n+', esaurito')}else if(!ready(v)){b.classList.add('wait');b.setAttribute('aria-label',n+', in attesa')}b.onclick=()=>tap(v);return b}));
 }
 function reveal(i,n){
  const o=$('new'),ic=document.createElement('b');ic.textContent=i;
